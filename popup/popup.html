@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Verdict</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- ── Header ──────────────────────────────────────────────────────────────── -->
+  <header class="header">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 18 18" fill="none" width="14" height="14">
+          <circle cx="9" cy="9" r="7" stroke="#6EE7B7" stroke-width="1.3"/>
+          <circle cx="9" cy="9" r="3.5" fill="#059669"/>
+          <path d="M7.2 9l1.5 1.5 2.5-2.5" stroke="#fff" stroke-width="1.2"
+                stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span id="brandActiveDot" class="brand-dot"></span>
+      </div>
+      <span class="brand-name">Verdict</span>
+      <span id="proBadge" class="pro-badge" style="display:none"></span>
+    </div>
+    <div id="headerAction" class="header-action"></div>
+  </header>
+
+  <!-- ── Tab bar — hidden until main content is shown ───────────────────────── -->
+  <div class="tab-bar" id="tabBar" style="display:none" role="tablist">
+    <div class="tab-track">
+      <button class="tab-btn tab-btn--active" id="tabProfile"
+              data-tab="profile" role="tab" aria-selected="true">Profile</button>
+      <button class="tab-btn" id="tabTracker"
+              data-tab="tracker" role="tab" aria-selected="false">
+        Tracker<span class="tab-count" id="trackerTabCount"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       ONBOARDING — Concept C: Brand identity hero + slide-up CTA panel
+       Dark green hero with animated brand mark, white CTA panel below.
+  ══════════════════════════════════════════════════════════════════════════ -->
+  <div id="onboarding" class="onboarding" style="display:none" role="main">
+
+    <!-- Dark hero section -->
+    <div class="onb-hero-dark">
+      <div class="onb-grid"></div>
+      <div class="onb-glow"></div>
+
+      <div class="onb-hero-content">
+
+        <div class="onb-eyebrow">AI-powered job matching</div>
+        <h1 class="onb-title">
+          Stop opening jobs<br>
+          <em>that don't fit.</em>
+        </h1>
+
+        <!-- Functional hero: stylized LinkedIn-card stack with Verdict
+             badges appearing on each. Demonstrates what the product does
+             rather than decorating it abstractly. The front card is the
+             focal point; two back cards (slightly rotated, smaller) suggest
+             "every card on the page gets one" without crowding. -->
+        <div class="onb-stack" aria-hidden="true">
+
+          <!-- Back card 2 (peeks behind back card 1) -->
+          <div class="onb-card onb-card--back2">
+            <div class="onb-card-row">
+              <div class="onb-card-logo onb-card-logo--c">C</div>
+              <div class="onb-card-body">
+                <div class="onb-card-co">CareerCo</div>
+                <div class="onb-card-title">Full-Stack Engineer</div>
+              </div>
+              <div class="onb-mock-badge onb-mock-badge--amber onb-mock-badge--anim onb-mock-badge--d2">
+                <span class="onb-mock-badge-dot"></span>
+                <span class="onb-mock-badge-num">54</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Back card 1 (peeks behind front card) -->
+          <div class="onb-card onb-card--back1">
+            <div class="onb-card-row">
+              <div class="onb-card-logo onb-card-logo--a">A</div>
+              <div class="onb-card-body">
+                <div class="onb-card-co">Acme Labs</div>
+                <div class="onb-card-title">Backend Engineer</div>
+              </div>
+              <div class="onb-mock-badge onb-mock-badge--red onb-mock-badge--anim onb-mock-badge--d1">
+                <span class="onb-mock-badge-dot"></span>
+                <span class="onb-mock-badge-num">21</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Front card — focal point -->
+          <div class="onb-card onb-card--front">
+            <div class="onb-card-row">
+              <div class="onb-card-logo onb-card-logo--s">S</div>
+              <div class="onb-card-body">
+                <div class="onb-card-co">Stripe</div>
+                <div class="onb-card-title">Senior Backend Engineer</div>
+                <div class="onb-card-meta">Remote · US</div>
+              </div>
+              <div class="onb-mock-badge onb-mock-badge--green onb-mock-badge--anim onb-mock-badge--d0">
+                <span class="onb-mock-badge-dot"></span>
+                <span class="onb-mock-badge-num">87</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <p class="onb-desc">
+          Verdict scores every LinkedIn and Indeed listing against your
+          profile — before you click.
+        </p>
+
+      </div>
+    </div><!-- /onb-hero-dark -->
+
+    <!-- Slide-up CTA panel -->
+    <div class="onb-cta-panel">
+      <div class="onb-handle"></div>
+      <div class="onb-cta-title" id="onbCtaTitle">Start your free 7-day trial</div>
+
+      <div class="onb-email-wrap">
+        <input type="email" id="onbEmail" class="onb-email-inp"
+               placeholder="your@email.com" autocomplete="email">
+        <span class="onb-email-icon">
+          <svg viewBox="0 0 16 16" fill="none" width="14" height="14">
+            <rect x="2" y="4" width="12" height="9" rx="1.5"
+                  stroke="currentColor" stroke-width="1.3"/>
+            <path d="M2 5.5l6 4 6-4" stroke="currentColor"
+                  stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+        </span>
+      </div>
+
+      <button id="onbTrialBtn" class="onb-cta" type="button">
+        Start free trial &amp; set up profile &#8594;
+      </button>
+
+      <div id="onbTrialMsg" class="msg msg--hidden" role="alert" aria-live="polite"></div>
+
+      <div class="onb-legal-row">
+        <span>No credit card</span>
+        <span class="onb-legal-dot"></span>
+        <span id="onbLegalDays">7 days free</span>
+        <span class="onb-legal-dot"></span>
+        <span>Resets to free plan</span>
+      </div>
+
+      <div class="onb-or-divider"><span>or</span></div>
+
+      <button id="onbSkipBtn" class="onb-skip" type="button">
+        Skip for now — upgrade anytime
+      </button>
+    </div><!-- /onb-cta-panel -->
+
+  </div><!-- /onboarding -->
+
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       MAIN CONTENT (profile form + dashboard)
+  ══════════════════════════════════════════════════════════════════════════ -->
+  <div id="mainContent" style="display:none; flex:1; flex-direction:column; min-height:0; overflow:hidden">
+
+    <!-- ── Dashboard — shown to returning users ──────────────────────────────── -->
+    <div id="dashboard" class="dashboard" style="display:none">
+      <!-- Content injected by renderDashboard() -->
+    </div>
+
+    <!-- ── Profile / Skills / Filters accordion ──────────────────────────────── -->
+    <div class="scroll-area" id="scrollArea">
+
+      <!-- ── Profile ───────────────────────────────────────────────────────── -->
+      <div class="acc-section open" id="acc-profile">
+        <button class="acc-header" type="button">
+          <div class="acc-header-left">
+            <div class="acc-icon">
+              <svg viewBox="0 0 16 16" fill="none" width="12" height="12">
+                <circle cx="8" cy="5" r="3" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <span class="acc-title">Profile</span>
+          </div>
+          <svg class="acc-chevron" viewBox="0 0 16 16" fill="none" width="14" height="14">
+            <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <div class="acc-body">
+          <div class="acc-content" id="pane-profile">
+
+            <!-- AI Auto-fill card -->
+            <div class="ai-card">
+              <div class="ai-card-header">
+                <span class="ai-label">
+                  <svg viewBox="0 0 16 16" fill="currentColor" width="9" height="9">
+                    <path d="M8 1l1.8 3.6L14 5.3l-3 2.9.7 4.1L8 10.1l-3.7 2.2.7-4.1L2 5.3l4.2-.7L8 1z"/>
+                  </svg>
+                  AI Auto-fill
+                </span>
+                <span class="ai-card-hint">Paste your CV, bio, or describe what you want</span>
+              </div>
+              <textarea id="desc" class="desc-area" rows="3"
+                placeholder="e.g. Senior Laravel dev, 5 yrs exp, remote-first, min $80K. Must have Laravel &amp; Vue. No blockchain or gambling."></textarea>
+              <button id="autoFillBtn" class="autofill-btn" disabled>
+                <svg viewBox="0 0 16 16" fill="currentColor" width="11" height="11">
+                  <path d="M8 1l1.8 3.6L14 5.3l-3 2.9.7 4.1L8 10.1l-3.7 2.2.7-4.1L2 5.3l4.2-.7L8 1z"/>
+                </svg>
+                <span id="afLabel">Auto-fill from description</span>
+              </button>
+              <div id="afMsg" class="msg msg--hidden" role="alert" aria-live="polite"></div>
+            </div>
+
+            <div class="divider"><span>or fill manually</span></div>
+
+            <div class="field-row">
+              <div class="field">
+                <label class="field-lbl" for="currentTitle">Current title</label>
+                <input id="currentTitle" class="inp" type="text" placeholder="Senior PHP Developer">
+              </div>
+              <div class="field">
+                <label class="field-lbl" for="expYears">Experience</label>
+                <select id="expYears" class="inp inp-sel">
+                  <option value="0">Select…</option>
+                  <option value="1">0–1 yr · Fresh</option>
+                  <option value="2">1–2 yrs · Junior</option>
+                  <option value="4">2–4 yrs · Mid</option>
+                  <option value="6">4–6 yrs · Mid-Senior</option>
+                  <option value="8">6–8 yrs · Senior</option>
+                  <option value="12">9–12 yrs · Staff</option>
+                  <option value="15">12+ yrs · Principal</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-lbl">Target roles</label>
+              <div class="tagbox" id="rolesBox">
+                <div class="taglist" id="rolesTags"></div>
+                <input class="taginp" id="rolesInp" placeholder="Laravel Developer, Backend Engineer…">
+              </div>
+              <p class="field-hint">Press Enter to add · jobs matching these titles rank higher</p>
+            </div>
+
+            <div class="field">
+              <label class="field-lbl">Work arrangement</label>
+              <div class="chip-row">
+                <label class="chip-lbl"><input type="checkbox" id="wt-remote" class="chip-chk"><span class="chip-inner">Remote</span></label>
+                <label class="chip-lbl"><input type="checkbox" id="wt-hybrid" class="chip-chk"><span class="chip-inner">Hybrid</span></label>
+                <label class="chip-lbl"><input type="checkbox" id="wt-onsite" class="chip-chk"><span class="chip-inner">On-site</span></label>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label class="field-lbl" for="minSalary">Min salary <span class="lbl-sub">USD/yr</span></label>
+                <div class="salary-wrap">
+                  <span class="salary-sym">$</span>
+                  <input id="minSalary" class="inp inp-salary" type="number" placeholder="80000" min="0" step="5000">
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-lbl" for="careerGoal">Career goal <span class="lbl-sub">optional</span></label>
+                <input id="careerGoal" class="inp" type="text" placeholder="Lead backend at SaaS">
+              </div>
+            </div>
+
+            <div class="field email-field">
+              <label class="field-lbl" for="userEmail">
+                Email <span class="lbl-sub">optional — restores access after reinstall</span>
+              </label>
+              <div class="email-row">
+                <input id="userEmail" class="inp email-inp" type="email"
+                       placeholder="you@example.com" autocomplete="email">
+                <span id="emailSavedMark" class="email-saved-mark" style="display:none">
+                  <svg viewBox="0 0 14 14" fill="none" width="11" height="11">
+                    <path d="M2 7.5l3.5 3.5 6.5-7" stroke="currentColor" stroke-width="1.8"
+                          stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  Saved
+                </span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Skills ─────────────────────────────────────────────────────────── -->
+      <div class="acc-section" id="acc-skills">
+        <button class="acc-header" type="button">
+          <div class="acc-header-left">
+            <div class="acc-icon">
+              <svg viewBox="0 0 16 16" fill="none" width="12" height="12">
+                <polygon points="8,1 10,6 15,6.5 11,10.5 12.2,15.5 8,13 3.8,15.5 5,10.5 1,6.5 6,6"
+                         stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <span class="acc-title">Skills</span>
+            <span class="acc-count" id="skills-count"></span>
+          </div>
+          <svg class="acc-chevron" viewBox="0 0 16 16" fill="none" width="14" height="14">
+            <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <div class="acc-body">
+          <div class="acc-content" id="pane-skills">
+
+            <div class="skill-tier tier--critical">
+              <div class="tier-hdr">
+                <div class="tier-badge tier-badge--crit">Critical</div>
+                <div class="tier-meta">
+                  <span class="tier-cap">max 4</span>
+                  <span class="tier-impact tier-impact--crit">Score capped if any are absent</span>
+                </div>
+              </div>
+              <div class="tagbox tagbox--critical" id="criticalBox">
+                <div class="taglist" id="criticalTags"></div>
+                <input class="taginp" id="criticalInp" placeholder="Laravel, Vue.js, Docker…">
+              </div>
+            </div>
+
+            <div class="skill-tier tier--primary">
+              <div class="tier-hdr">
+                <div class="tier-badge tier-badge--prim">Primary</div>
+                <div class="tier-meta">
+                  <span class="tier-impact tier-impact--prim">Expert-level · drives 35% of every score</span>
+                </div>
+              </div>
+              <div class="tagbox" id="primaryBox">
+                <div class="taglist" id="primaryTags"></div>
+                <input class="taginp" id="primaryInp" placeholder="PHP, MySQL, Redis, AWS…">
+              </div>
+            </div>
+
+            <div class="skill-tier tier--secondary">
+              <div class="tier-hdr">
+                <div class="tier-badge tier-badge--sec">Secondary</div>
+                <div class="tier-meta">
+                  <span class="tier-impact">Familiar but not expert · bonus points only</span>
+                </div>
+              </div>
+              <div class="tagbox" id="secondaryBox">
+                <div class="taglist" id="secondaryTags"></div>
+                <input class="taginp" id="secondaryInp" placeholder="GraphQL, Kubernetes, Terraform…">
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Filters ────────────────────────────────────────────────────────── -->
+      <div class="acc-section" id="acc-filters">
+        <button class="acc-header" type="button">
+          <div class="acc-header-left">
+            <div class="acc-icon">
+              <svg viewBox="0 0 16 16" fill="none" width="12" height="12">
+                <polygon points="14,2 2,2 7,8.5 7,14 9,13 9,8.5" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <span class="acc-title">Filters</span>
+            <span class="acc-count acc-count--red" id="filters-count"></span>
+          </div>
+          <svg class="acc-chevron" viewBox="0 0 16 16" fill="none" width="14" height="14">
+            <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <div class="acc-body">
+          <div class="acc-content" id="pane-filters">
+
+            <div class="filter-block">
+              <div class="filter-block-hdr">
+                <span class="filter-block-title">Keywords to avoid</span>
+                <span class="filter-badge filter-badge--red">Score → 0 on match</span>
+              </div>
+              <div class="tagbox tagbox--danger" id="dealBox">
+                <div class="taglist" id="dealTags"></div>
+                <input class="taginp" id="dealInp" placeholder="Blockchain, PHP, Gambling…">
+              </div>
+            </div>
+
+            <div class="filter-block">
+              <div class="filter-block-hdr">
+                <span class="filter-block-title">Industries to avoid</span>
+                <span class="filter-badge">Flags matching listings</span>
+              </div>
+              <div class="tagbox tagbox--danger" id="avoidBox">
+                <div class="taglist" id="avoidTags"></div>
+                <input class="taginp" id="avoidInp" placeholder="Gaming, Crypto, Defense…">
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /scroll-area -->
+
+    <!-- ── Footer ──────────────────────────────────────────────────────────── -->
+    <footer class="footer">
+      <div class="progress-row">
+        <div class="progress-meta">
+          <span class="progress-lbl" id="progressLbl">Complete your profile</span>
+          <span class="autosave-status" id="autoSaveStatus"></span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+      <div id="saveToast" class="save-toast save-toast--hidden" role="alert" aria-live="polite">
+        ✓ Saved — jobs will rescore shortly
+      </div>
+    </footer>
+
+  </div><!-- /mainContent -->
+
+  <!-- ── Tracker pane ───────────────────────────────────────────────────────── -->
+  <div id="trackerPane" class="tracker-pane" style="display:none" role="tabpanel">
+    <div class="tk-filters" id="tkFilters">
+      <button class="tk-filter-btn tk-filter--active" data-filter="all">
+        All <span class="tk-filter-count" id="tkc-all">0</span>
+      </button>
+      <button class="tk-filter-btn" data-filter="saved">
+        Saved <span class="tk-filter-count" id="tkc-saved">0</span>
+      </button>
+      <button class="tk-filter-btn" data-filter="applied">
+        Applied <span class="tk-filter-count" id="tkc-applied">0</span>
+      </button>
+      <button class="tk-filter-btn" data-filter="interview">
+        Interview <span class="tk-filter-count" id="tkc-interview">0</span>
+      </button>
+      <button class="tk-filter-btn" data-filter="rejected">
+        Rejected <span class="tk-filter-count" id="tkc-rejected">0</span>
+      </button>
+    </div>
+    <div class="tk-list" id="tkList"></div>
+  </div>
+
+</div><!-- /app -->
+<script src="popup.js"></script>
+</body>
+</html>
