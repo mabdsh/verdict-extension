@@ -10,6 +10,7 @@
 
   const TRACKER_KEY = 'verdict_tracker';
   const MAX_ENTRIES = 500;
+  const FREE_SAVE_LIMIT = 10;   // free users can save up to this many jobs
 
   // ── Storage helpers ────────────────────────────────────────────────────────
   function _load() {
@@ -24,6 +25,11 @@
     );
   }
 
+  function _getTier() {
+    return new Promise(r =>
+      chrome.storage.local.get('verdict_sub', d => r(d.verdict_sub?.tier || 'free'))
+    );
+  }
   // ── Entry builder ──────────────────────────────────────────────────────────
   // Constructs the canonical URL from jobId + platform so it's preserved even
   // if the original posting is later taken down from the search results.
@@ -40,18 +46,19 @@
     }
 
     return {
-      jobId,
-      platform:  onIndeed ? 'indeed' : 'linkedin',
-      title:     jobData.title    || '',
-      company:   jobData.company  || '',
-      location:  jobData.location || '',
-      url,
-      score:     result?.score ?? null,
-      label:     result?.label  || 'gray',
-      status:    'saved',   // always starts here
-      savedAt:   now,
-      updatedAt: now,
-    };
+  jobId,
+  platform:  onIndeed ? 'indeed' : 'linkedin',
+  title:     jobData.title    || '',
+  company:   jobData.company  || '',
+  location:  jobData.location || '',
+  url,
+  score:     result?.score ?? null,
+  label:     result?.label  || 'gray',
+  status:    'saved',   // always starts here
+  note:      '',        // Pro-only; updated via updateNote()
+  savedAt:   now,
+  updatedAt: now,
+};
   }
 
   // ── Public API ─────────────────────────────────────────────────────────────
@@ -59,21 +66,29 @@
   // Save a job. Idempotent — silently returns the existing entry if already saved.
   // Prunes the oldest entry if MAX_ENTRIES is reached before inserting.
   async function saveJob(jobData, result) {
-    const data = await _load();
+  const data = await _load();
 
-    if (data[jobData.jobId]) return data[jobData.jobId]; // already saved
+  if (data[jobData.jobId]) return data[jobData.jobId]; // already saved
 
-    const entries = Object.values(data);
-    if (entries.length >= MAX_ENTRIES) {
-      const oldest = entries.sort((a, b) => a.savedAt - b.savedAt)[0];
-      delete data[oldest.jobId];
-    }
+  const entries = Object.values(data);
 
-    const entry = _buildEntry(jobData, result);
-    data[entry.jobId] = entry;
-    await _persist(data);
-    return entry;
+  // Free-tier save cap. Returns a sentinel so callers (panel.js, injector.js)
+  // can show the "upgrade to save more" tooltip instead of silently failing.
+  const tier = await _getTier();
+  if (tier === 'free' && entries.length >= FREE_SAVE_LIMIT) {
+    return { limitReached: true, limit: FREE_SAVE_LIMIT };
   }
+
+  if (entries.length >= MAX_ENTRIES) {
+    const oldest = entries.sort((a, b) => a.savedAt - b.savedAt)[0];
+    delete data[oldest.jobId];
+  }
+
+  const entry = _buildEntry(jobData, result);
+  data[entry.jobId] = entry;
+  await _persist(data);
+  return entry;
+}
 
   // Returns true if the jobId is already in the tracker.
   async function isJobSaved(jobId) {
@@ -84,12 +99,28 @@
 
   // Update the status of a tracked job.
   async function updateStatus(jobId, status) {
-    const data = await _load();
-    if (!data[jobId]) return;
-    data[jobId].status    = status;
-    data[jobId].updatedAt = Date.now();
-    await _persist(data);
-  }
+  // Status pipeline is a Pro feature. Free users can save jobs but can't
+  // move them through applied → interview → rejected/offer.
+  const tier = await _getTier();
+  if (tier === 'free') return { upgradeRequired: true };
+
+  const data = await _load();
+  if (!data[jobId]) return;
+  data[jobId].status    = status;
+  data[jobId].updatedAt = Date.now();
+  await _persist(data);
+}
+
+async function updateNote(jobId, note) {
+  const tier = await _getTier();
+  if (tier === 'free') return { upgradeRequired: true };
+
+  const data = await _load();
+  if (!data[jobId]) return;
+  data[jobId].note      = String(note || '').slice(0, 2000);
+  data[jobId].updatedAt = Date.now();
+  await _persist(data);
+}
 
   // Remove a job from the tracker permanently.
   async function deleteJob(jobId) {
@@ -104,6 +135,6 @@
     return Object.keys(data).length;
   }
 
-  window.jsTracker = { saveJob, isJobSaved, updateStatus, deleteJob, getCount };
+  window.jsTracker = { saveJob, isJobSaved, updateStatus, updateNote, deleteJob, getCount };
 
 }());

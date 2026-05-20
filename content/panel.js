@@ -51,14 +51,19 @@
     }
 
     btn.addEventListener('click', async e => {
-      e.stopPropagation();
-      if (btn.classList.contains('js-save-btn--saved')) return;
-      btn.disabled = true;
-      try {
-        await window.jsTracker?.saveJob(jobData, result);
-        _markSaveBtnSaved(btn);
-      } catch (_) { btn.disabled = false; }
-    });
+  e.stopPropagation();
+  if (btn.classList.contains('js-save-btn--saved')) return;
+  btn.disabled = true;
+  try {
+    const saveRes = await window.jsTracker?.saveJob(jobData, result);
+    if (saveRes?.limitReached) {
+      showSaveLimitNudge(btn, saveRes.limit);
+      btn.disabled = false;
+      return;
+    }
+    _markSaveBtnSaved(btn);
+  } catch (_) { btn.disabled = false; }
+});
     return btn;
   }
 
@@ -564,10 +569,64 @@
     }
   }
 
+  // Small floating nudge shown next to the save button when a free user
+// hits the tracker save cap. Auto-dismisses after 8 seconds or on
+// outside click. The upgrade button opens the same flow as the popup's
+// upgrade button.
+//
+// Exposed on window so injector.js (the banner save button) can call
+// the same renderer without duplicating ~30 lines.
+function showSaveLimitNudge(anchorBtn, limit) {
+  // Remove any existing nudge first — clicking Save twice in a row
+  // shouldn't stack two nudges on top of each other.
+  document.getElementById('js-save-limit-nudge')?.remove();
+
+  const nudge = document.createElement('div');
+  nudge.id = 'js-save-limit-nudge';
+  nudge.className = 'js-save-limit-nudge';
+  nudge.innerHTML = `
+    <div class="js-snl-text">${limit}/${limit} saves used · free plan</div>
+    <button class="js-snl-upgrade" type="button">Upgrade to save more →</button>
+  `;
+
+  // Position fixed beneath the button, clamped to viewport horizontally
+  // so it doesn't overflow on narrow LinkedIn/Indeed layouts.
+  const r = anchorBtn.getBoundingClientRect();
+  const W = 260;
+  const left = Math.max(8, Math.min(window.innerWidth - W - 8, r.left));
+  nudge.style.cssText = `
+    position: fixed;
+    top: ${Math.round(r.bottom + 8)}px;
+    left: ${Math.round(left)}px;
+    width: ${W}px;
+    z-index: 999999;
+  `;
+  document.body.appendChild(nudge);
+
+  nudge.querySelector('.js-snl-upgrade')?.addEventListener('click', () => {
+    chrome.runtime.sendMessage({ type: 'JS_OPEN_UPGRADE', plan: 'annual' });
+    nudge.remove();
+  });
+
+  // Auto-dismiss + click-outside-to-close
+  const timer = setTimeout(() => nudge.remove(), 8000);
+  const off = (ev) => {
+    if (!nudge.contains(ev.target)) {
+      nudge.remove();
+      document.removeEventListener('click', off, true);
+      clearTimeout(timer);
+    }
+  };
+  // setTimeout so the originating click that opened the nudge doesn't
+  // immediately close it via the document-level listener.
+  setTimeout(() => document.addEventListener('click', off, true), 50);
+}
+
   function getOpenPanel() { return _panel; }
 
   window.hidePanel    = hidePanel;
   window.togglePanel  = togglePanel;
   window.getOpenPanel = getOpenPanel;
+  window.jsShowSaveLimitNudge = showSaveLimitNudge;
 
 }());

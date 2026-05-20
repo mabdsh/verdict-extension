@@ -740,16 +740,21 @@
     }
 
     saveBtn.addEventListener('click', async e => {
-      e.preventDefault(); e.stopPropagation();
-      if (saveBtn.classList.contains('js-db-save-btn--saved')) return;
-      saveBtn.disabled = true;
-      try {
-        await window.jsTracker?.saveJob(jobData, result);
-        _markBannerSaved(saveBtn);
-      } catch (_) {
-        saveBtn.disabled = false;
-      }
-    });
+  e.preventDefault(); e.stopPropagation();
+  if (saveBtn.classList.contains('js-db-save-btn--saved')) return;
+  saveBtn.disabled = true;
+  try {
+    const saveRes = await window.jsTracker?.saveJob(jobData, result);
+    if (saveRes?.limitReached) {
+      window.jsShowSaveLimitNudge?.(saveBtn, saveRes.limit);
+      saveBtn.disabled = false;
+      return;
+    }
+    _markBannerSaved(saveBtn);
+  } catch (_) {
+    saveBtn.disabled = false;
+  }
+});
   }
 
   function _markBannerSaved(btn) {

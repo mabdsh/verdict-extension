@@ -830,11 +830,6 @@ function _buildUpgradeCard(tier, status) {
           <div class="dash-upgrade-feat"><div class="dash-upgrade-check">${_CHECK_SVG}</div>Full coaching: strengths, gaps &amp; game plan</div>
           <div class="dash-upgrade-feat"><div class="dash-upgrade-check">${_CHECK_SVG}</div>No credit card needed · ${trialDur} days free</div>
         </div>
-        <div class="dash-or-row"><span>ready to subscribe?</span></div>
-        ${_buildPlanToggle(_selectedPlan)}
-        <button class="dash-upgrade-cta dash-upgrade-cta--secondary" id="dashUpgradeCta" data-action="upgrade" type="button">
-          ${_upgradeCTAText(_selectedPlan, 'subscribe')}
-        </button>
         <div class="dash-or-row"><span>already on Pro?</span></div>
         <button class="dash-restore-link" data-action="restore-toggle" type="button">Restore subscription by email</button>
         ${_buildRestoreForm()}
@@ -1386,6 +1381,16 @@ const TK_ICONS = {
     <path d="M7 2h3v3M10 2L5.5 6.5" stroke="currentColor" stroke-width="1.2"
           stroke-linecap="round" stroke-linejoin="round"/>
   </svg>`,
+note: `<svg viewBox="0 0 12 12" fill="none" width="11" height="11" aria-hidden="true">
+  <path d="M2.5 2.5h7v7l-2 0-2 2v-2h-3v-7z" stroke="currentColor" stroke-width="1.2"
+        stroke-linejoin="round"/>
+  <path d="M4 5h4M4 7h3" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+</svg>`,
+lock: `<svg viewBox="0 0 12 12" fill="none" width="10" height="10" aria-hidden="true">
+  <rect x="2.5" y="5.5" width="7" height="5" rx="1" stroke="currentColor" stroke-width="1.2"/>
+  <path d="M4 5.5V4a2 2 0 014 0v1.5" stroke="currentColor" stroke-width="1.2"
+        stroke-linecap="round"/>
+</svg>`,
 };
 
 const STATUS_META = {
@@ -1394,6 +1399,87 @@ const STATUS_META = {
   interview: { label:'Interview', icon: TK_ICONS.interview, cls:'tk-status--interview' },
   rejected:  { label:'Rejected',  icon: TK_ICONS.rejected,  cls:'tk-status--rejected'  },
 };
+
+async function _saveNote(jobId, note) {
+  const data = await loadTrackerData();
+  if (!data[jobId]) return;
+  data[jobId].note      = String(note || '').slice(0, 2000);
+  data[jobId].updatedAt = Date.now();
+  await saveTrackerData(data);
+}
+
+// Render the notes block inside a tracker card.
+//   Pro/trial + no note    → "+ Add note" button
+//   Pro/trial + note       → note text, click to edit
+//   Free + no note         → "🔒 Add note (Pro)"
+//   Free + existing note   → read-only display + "Pro to edit"
+//     (so users who downgrade don't lose visibility into their notes)
+function _renderNotesBlock(entry) {
+  const isFree = (_subStatus?.tier || 'free') === 'free';
+  const note   = (entry.note || '').trim();
+
+  if (!note) {
+    return isFree
+      ? `<button class="tk-note-add tk-note-add--locked" data-action="note-upgrade" type="button">
+           ${TK_ICONS.lock} Add note <span class="tk-note-pro-badge">Pro</span>
+         </button>`
+      : `<button class="tk-note-add" data-action="note-edit" type="button">
+           ${TK_ICONS.note} Add note
+         </button>`;
+  }
+
+  return `
+    <div class="tk-note-view ${isFree ? 'tk-note-view--locked' : ''}"
+         data-action="${isFree ? 'note-upgrade' : 'note-edit'}">
+      <div class="tk-note-text">${_esc(note)}</div>
+      ${isFree ? `<div class="tk-note-locked-badge">${TK_ICONS.lock} Pro to edit</div>` : ''}
+    </div>`;
+}
+
+// Swap the notes block into a textarea editor. Auto-saves on blur or
+// when the Save button is clicked. Pro/trial only — guarded by the
+// caller, but also defends here in case of stale UI state.
+function _openNoteEditor(card, entry) {
+  if ((_subStatus?.tier || 'free') === 'free') return;
+
+  const wrap = card.querySelector('.tk-note-add, .tk-note-view');
+  if (!wrap) return;
+
+  const existing = entry.note || '';
+  const editor = document.createElement('div');
+  editor.className = 'tk-note-edit';
+  editor.innerHTML = `
+    <textarea class="tk-note-textarea" maxlength="2000"
+              placeholder="Interview prep, recruiter contact, follow-ups…">${_esc(existing)}</textarea>
+    <div class="tk-note-edit-foot">
+      <span class="tk-note-charcount">${existing.length}/2000</span>
+      <button class="tk-note-save" type="button">Save</button>
+    </div>`;
+  wrap.replaceWith(editor);
+
+  const ta    = editor.querySelector('.tk-note-textarea');
+  const count = editor.querySelector('.tk-note-charcount');
+  ta.focus();
+  ta.setSelectionRange(ta.value.length, ta.value.length);
+
+  ta.addEventListener('input', () => {
+    count.textContent = `${ta.value.length}/2000`;
+  });
+
+  // Guard against double-commit (blur firing after save click). _committed
+  // closure flag is simpler than detaching listeners.
+  let _committed = false;
+  async function commit() {
+    if (_committed) return;
+    _committed = true;
+    await _saveNote(entry.jobId, ta.value);
+    entry.note = String(ta.value || '').slice(0, 2000);
+    await renderTracker();
+  }
+
+  editor.querySelector('.tk-note-save')?.addEventListener('click', commit);
+  ta.addEventListener('blur', commit);
+}
 
 function buildTrackerCard(entry) {
   const card = document.createElement('div');
@@ -1424,10 +1510,11 @@ function buildTrackerCard(entry) {
       </div>
     </div>
     <div class="tk-card-bottom">
-      <div class="tk-status-wrap">
-        <button class="tk-status-pill ${meta.cls}" type="button"><span class="tk-status-icon">${meta.icon}</span> ${meta.label} <span class="tk-chevron">${TK_ICONS.chevron}</span></button>
-      </div>
-    </div>`;
+  <div class="tk-status-wrap">
+    <button class="tk-status-pill ${meta.cls}" type="button"><span class="tk-status-icon">${meta.icon}</span> ${meta.label} <span class="tk-chevron">${TK_ICONS.chevron}</span></button>
+  </div>
+  ${_renderNotesBlock(entry)}
+</div>`;
   card.querySelector('.tk-status-pill').addEventListener('click', e => {
     e.stopPropagation();
     openPortalDropdown(e.currentTarget, entry.jobId, entry.status);
@@ -1437,6 +1524,18 @@ function buildTrackerCard(entry) {
     closePortalDropdown();
     showDeleteConfirm(card, entry.jobId);
   });
+  card.querySelectorAll('[data-action="note-edit"]').forEach(el => {
+  el.addEventListener('click', e => {
+    e.stopPropagation();
+    _openNoteEditor(card, entry);
+  });
+});
+card.querySelectorAll('[data-action="note-upgrade"]').forEach(el => {
+  el.addEventListener('click', e => {
+    e.stopPropagation();
+    chrome.runtime.sendMessage({ type: 'JS_OPEN_UPGRADE', plan: 'annual' });
+  });
+});
   return card;
 }
 
